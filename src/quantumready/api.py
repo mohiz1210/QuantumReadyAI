@@ -25,6 +25,8 @@ from .knowledge import load_corpus
 from .presentation import validate_report
 from .rag import answer
 from .scanner import inventory
+from .assessment import assess
+from .workflow import migration_review
 
 PROJECT = Path(__file__).resolve().parents[2]
 ORIGINS = {"http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:8000", "http://localhost:8000"}
@@ -86,6 +88,10 @@ class ScanRequest(BaseModel):
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1500)
     generate: bool = False
+
+
+class AssessmentRequest(BaseModel):
+    report: dict
 
 
 class SaveRequest(BaseModel):
@@ -183,6 +189,24 @@ def ask(request: AskRequest):
     if not request.question.strip():
         raise HTTPException(422, "Enter a question.")
     return answer(request.question, use_model=request.generate)
+
+
+@app.post("/api/assess")
+def assessment(request: AssessmentRequest):
+    try:
+        validate_report(request.report)
+    except ValueError:
+        raise HTTPException(422, "Invalid scan report.") from None
+    return assess(request.report)
+
+
+@app.post("/api/migration-review")
+def review(request: AssessmentRequest):
+    try:
+        validate_report(request.report)
+    except ValueError:
+        raise HTTPException(422, "Invalid scan report.") from None
+    return migration_review(request.report)
 
 
 @app.get("/api/sources")

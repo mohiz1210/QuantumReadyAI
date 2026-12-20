@@ -26,12 +26,12 @@ def load_corpus() -> dict:
     return corpus
 
 
-def retrieve(question: str, limit: int = 4) -> dict:
+def retrieve(question: str, limit: int = 4, corpus: dict | None = None) -> dict:
     if not question.strip() or len(question) > 1500:
         raise ValueError("Enter a question between 1 and 1500 characters.")
     if not 1 <= limit <= 5:
         raise ValueError("Retrieval limit must be between 1 and 5.")
-    corpus = load_corpus()
+    corpus = corpus or load_corpus()
     chunks = []
     for source in corpus["sources"]:
         for passage in source["passages"]:

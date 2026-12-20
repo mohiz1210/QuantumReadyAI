@@ -22,6 +22,7 @@ def main() -> int:
     commands.add_parser("db-check", help="Check the privileged database connection")
     migrate = commands.add_parser("db-migrate", help="Apply pending database migrations")
     migrate.add_argument("--directory", type=Path, default=Path("supabase/migrations"))
+    commands.add_parser("db-seed-knowledge", help="Seed reviewed NIST/NCCoE summaries into Supabase")
     listing = commands.add_parser("scans", help="List your latest 50 saved scans")
     listing.add_argument("--email", required=True)
     show = commands.add_parser("show-scan", help="Retrieve one of your saved scan reports")
@@ -32,10 +33,21 @@ def main() -> int:
     ask = commands.add_parser("ask", help="Retrieve cited standards summaries and optionally generate an answer")
     ask.add_argument("question")
     ask.add_argument("--generate", action="store_true", help="Send question and public passages to Hugging Face")
+    verify = commands.add_parser("verify-migration", help="Compare tests in reviewed baseline and candidate snapshots")
+    verify.add_argument("baseline", type=Path)
+    verify.add_argument("candidate", type=Path)
+    verify.add_argument("--image", required=True, help="Full local Linux Python test image ID (sha256:...)")
     args = parser.parse_args()
     if args.command == "scan" and args.upload and (not args.name or not args.email):
         parser.error("--upload requires --name and --email")
     try:
+        if args.command == "verify-migration":
+            from .verification import verify_revision
+            baseline = verify_revision(args.baseline, args.image)
+            candidate = verify_revision(args.candidate, args.image)
+            print(json.dumps({"image": args.image, "baseline": baseline, "candidate": candidate,
+                              "workload": "Python unittest discovery", "runs_per_revision": 1}, indent=2))
+            return 1 if baseline["exit_code"] or candidate["exit_code"] else 0
         if args.command != "scan" or args.upload:
             from .config import load_config
             load_config(args.env_file)
@@ -44,14 +56,18 @@ def main() -> int:
             result = answer(args.question, use_model=args.generate)
             print(json.dumps(result, indent=2))
             return 2 if args.generate and result["mode"] != "generated" else 0
-        if args.command in {"db-check", "db-migrate"}:
-            from .database import check_database, migrate as apply_migrations
+        if args.command in {"db-check", "db-migrate", "db-seed-knowledge"}:
+            from .database import check_database, migrate as apply_migrations, seed_knowledge
             if args.command == "db-check":
                 check_database()
                 print("Database connection successful (TLS required).")
             else:
-                applied = apply_migrations(args.directory)
-                print("Applied: " + ", ".join(applied) if applied else "Database migrations already up to date.")
+                if args.command == "db-seed-knowledge":
+                    sources, passages = seed_knowledge()
+                    print(f"Seeded {sources} knowledge sources and {passages} cited passages.")
+                else:
+                    applied = apply_migrations(args.directory)
+                    print("Applied: " + ", ".join(applied) if applied else "Database migrations already up to date.")
             return 0
         if args.command == "signup":
             from .cloud import client
@@ -91,7 +107,7 @@ def main() -> int:
                 connection.auth.sign_out()
         return 2 if report["issues"] else 0
     except (OSError, ValueError) as error:
-        if args.command == "scan" and not args.upload:
+        if args.command == "verify-migration" or (args.command == "scan" and not args.upload):
             print(f"Error: {error}", file=sys.stderr)
         else:
             print(f"Operation failed ({type(error).__name__}). Check configuration and inputs. "

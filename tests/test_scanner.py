@@ -37,6 +37,21 @@ class InventoryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 inventory(Path(temporary) / "missing")
 
+    def test_manifest_and_javascript_and_java_references(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "requirements.txt").write_text("cryptography>=43\nrequests==2\n", encoding="utf-8")
+            (root / "package.json").write_text('{"dependencies":{"@noble/post-quantum":"^0.4.0","unrelated":"1"}}', encoding="utf-8")
+            (root / "crypto.js").write_text("import { ml_kem } from '@noble/post-quantum';\nconst rsa = require('node-forge');\n", encoding="utf-8")
+            (root / "Keys.java").write_text("import org.bouncycastle.pqc.crypto.mlkem.MLKEMParameters;\n", encoding="utf-8")
+            report = inventory(root)
+            self.assertEqual(report["files_scanned"], 2)
+            self.assertEqual(report["manifests_scanned"], 2)
+            self.assertEqual(report["issues"], [])
+            self.assertEqual({f["algorithm"] for f in report["findings"]},
+                             {"dependency", "post-quantum cryptography", "RSA", "multiple algorithms"})
+            self.assertEqual(sum(f["evidence_type"] == "dependency_reference" for f in report["findings"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,7 +8,7 @@ FIELDS = ("path", "line", "algorithm", "symbol", "evidence_type")
 
 
 def validate_report(report: dict) -> None:
-    if not isinstance(report, dict) or report.get("schema_version") != "1.0":
+    if not isinstance(report, dict) or report.get("schema_version") not in ("1.0", "1.1"):
         raise ValueError("Unsupported scan report version.")
     if type(report.get("files_scanned")) is not int or report["files_scanned"] < 0:
         raise ValueError("Invalid scanned file count.")

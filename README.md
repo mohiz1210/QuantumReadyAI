@@ -110,6 +110,28 @@ API reference: [Hugging Face chat completions](https://huggingface.co/docs/infer
 
 ## Planned milestones
 
+The React **Crypto inventory → Migration review** tab builds a cited review
+from the current scan. It shows evidence by algorithm, file relationships,
+planning tasks, and review stages. The version 1.1 report supports selected
+JavaScript and Java imports and dependency manifest references. Apply
+`python -m quantumready db-migrate` before saving these reports to Supabase.
+
+To compare an approved baseline and proposed revision, use two clean source
+snapshots and the full local image ID of a reviewed Linux Python image that
+already contains the test dependencies:
+
+```powershell
+python -m quantumready verify-migration .\baseline .\candidate --image sha256:IMAGE_ID
+```
+
+Both snapshots need a `tests` directory. The command runs Python unittest
+discovery against both snapshots in separate containers, with no network,
+read-only source mounts, and identical resource limits. It reports test
+status, elapsed time, and peak test process RSS for each revision. These
+single-run measurements describe the test workload. Use a dedicated worker
+for code from untrusted repositories, and keep credentials outside the
+mounted snapshots.
+
 1. Expand inventory coverage with dependency manifests, scoped symbol resolution, and coverage reporting.
 2. Expand the reviewed knowledge corpus and evaluate retrieval and citation support beyond the initial smoke tests.
 3. Add migration planning and reviewable patches using established cryptographic libraries.

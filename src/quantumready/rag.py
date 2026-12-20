@@ -2,10 +2,13 @@
 
 import json
 import os
+from hashlib import sha256
 
 import httpx
+from supabase import create_client
 
-from .knowledge import retrieve
+from .knowledge import load_corpus, retrieve
+from .config import required
 
 ENDPOINT = "https://router.huggingface.co/v1/chat/completions"
 DEFAULT_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
@@ -95,8 +98,35 @@ def generate(question: str, sources: list[dict]) -> tuple[list[dict], str]:
         raise GenerationUnavailable("The model response could not be validated. Retrieved sources remain available.") from None
 
 
-def answer(question: str, use_model: bool = False, limit: int = 4) -> dict:
-    evidence = retrieve(question, limit)
+def database_corpus() -> dict | None:
+    """Read public reviewed passages via the anonymous key; fail closed to local seed."""
+    try:
+        connection = create_client(required("SUPABASE_URL"), required("SUPABASE_PUBLISHABLE_KEY"))
+        with connection.postgrest as reader:
+            sources = reader.from_("qr_knowledge_sources").select("*").order("id").limit(200).execute().data
+            passages = reader.from_("qr_knowledge_passages").select("*").order("id").limit(500).execute().data
+        if not sources or not passages:
+            return None
+        grouped = {source["id"]: {"id": source["id"], "title": source["title"], "url": source["url"],
+            "publisher": source["publisher"], "published": str(source["published"]) if source["published"] else None,
+            "reviewed_at": str(source["reviewed_at"]), "status": source["status"], "passages": []}
+            for source in sources}
+        for passage in passages:
+            if passage["source_id"] not in grouped or passage["content_sha256"] != sha256(passage["content"].encode()).hexdigest():
+                continue
+            grouped[passage["source_id"]]["passages"].append({"id": passage["id"].removeprefix(passage["source_id"] + "-"),
+                "section": passage["section"], "tags": passage["tags"], "text": passage["content"]})
+        result = {"version": max((source["corpus_version"] for source in sources), default="database"),
+                  "sources": list(grouped.values())}
+        result["sha256"] = sha256(json.dumps(result, sort_keys=True).encode()).hexdigest()
+        return result if any(source["passages"] for source in result["sources"]) else None
+    except Exception:
+        return None
+
+
+def answer(question: str, use_model: bool = False, limit: int = 4, corpus: dict | None = None) -> dict:
+    corpus = corpus or database_corpus() or load_corpus()
+    evidence = retrieve(question, limit, corpus)
     result = {"question": question.strip(), **evidence, "mode": "retrieval_only", "paragraphs": [],
               "notice": "Source summaries only. Full-text standards and semantic citation verification are not included."}
     if not evidence["sources"]:

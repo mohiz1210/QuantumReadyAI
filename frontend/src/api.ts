@@ -1,10 +1,12 @@
 import { z } from 'zod';
 
 export const Finding = z.object({ path: z.string(), line: z.number().int().positive(), algorithm: z.string(), symbol: z.string(), evidence_type: z.string() });
-export const Report = z.object({ schema_version: z.literal('1.0'), files_scanned: z.number().int().nonnegative(), findings: z.array(Finding), issues: z.array(z.object({ path: z.string(), reason: z.string() })), limitations: z.array(z.string()).default([]) });
+export const Report = z.object({ schema_version: z.enum(['1.0','1.1']), files_scanned: z.number().int().nonnegative(), manifests_scanned: z.number().int().nonnegative().optional(), findings: z.array(Finding), issues: z.array(z.object({ path: z.string(), reason: z.string() })), limitations: z.array(z.string()).default([]) });
 export type Report = z.infer<typeof Report>;
 export const Scan = z.object({ name: z.string(), report: Report });
 export type Scan = z.infer<typeof Scan>;
+export const Assessment = z.object({ assessment_version: z.string(), scope: z.string(), readiness_score: z.null(), priority_counts: z.record(z.string(), z.number()), findings: z.array(Finding.extend({ assessment: z.string(), priority: z.string(), rationale: z.string(), certainty: z.string() })), guidance: z.array(z.string()) });
+export type Assessment = z.infer<typeof Assessment>;
 export type Source = { id: string; title: string; url: string; publisher: string; published: string | null; reviewed_at: string; status: string };
 export type RetrievedSource = Omit<Source, 'id'> & { source_id: string; citation_id: string; chunk_id: string; section: string; text: string; score: number; text_sha256: string };
 export type AskResult = { question: string; corpus_version: string; mode: string; notice: string; paragraphs: { text: string; source_ids: string[] }[]; sources: RetrievedSource[]; model?: string };
