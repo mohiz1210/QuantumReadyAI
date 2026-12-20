@@ -81,13 +81,26 @@ knowledge and authenticated report history. Hosted mode supports bundled
 example scans, evidence retrieval, and migration reviews. Workstation
 mode supports repository scanning and optional remote answer generation.
 
-For Render, import the GitHub repository as a Blueprint using
-`render.yaml`. The Blueprint selects the free Docker web service and checks
-`/api/health`. Enter the Vercel frontend origin (without a trailing slash)
-for `QR_FRONTEND_ORIGINS`, plus the Supabase URL and publishable key. Render
-supplies its public API hostname automatically. In Vercel, set
-`VITE_API_BASE_URL` to the HTTPS URL assigned to the Render service and
-redeploy the frontend. See the [Render Blueprint reference](https://render.com/docs/blueprint-spec).
+## Deploy the API on Render
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fmohiz1210%2FQuantumReadyAI)
+
+1. In the [Render dashboard](https://dashboard.render.com/), select **New → Blueprint** and connect `mohiz1210/QuantumReadyAI`. Select branch `main` and keep the Blueprint path as `render.yaml`. The Blueprint provisions one free Docker web service called `quantumready-ai-api`. [Render Blueprint setup](https://render.com/docs/infrastructure-as-code#setup)
+2. Fill in these environment variables when Render prompts for values.
+
+   | Variable | Value |
+   | --- | --- |
+   | `QR_FRONTEND_ORIGINS` | Your actual Vercel frontend origin, such as `https://your-project.vercel.app`. Use HTTPS and omit the trailing slash. |
+   | `SUPABASE_URL` | Your Supabase project URL. |
+   | `SUPABASE_PUBLISHABLE_KEY` | Your Supabase publishable key. |
+
+3. Select **Deploy Blueprint**. When the API is live, copy the service URL shown by Render and open its `/api/health` endpoint. Expect `{"status":"ok","mode":"hosted"}`. Render supplies the API hostname automatically.
+4. In the Vercel frontend project, go to **Settings → Environment Variables**. Set `VITE_API_BASE_URL` in **Production** to the Render service URL, such as `https://your-api.onrender.com`, and redeploy. [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables)
+5. Open the Vercel frontend, go to **Crypto inventory**, and select **Mixed crypto sample**. Hosted mode supports sample scans, standards retrieval, migration review, and authenticated report history. Use the workstation app for local and GitHub repository scans.
+
+The hosted API uses Supabase's publishable key and user sessions.
+`DATABASE_URL`, service-role credentials, and `HF_TOKEN` are unnecessary
+for this deployment.
 
 Run `python -m unittest discover -s tests -v` for scanner, export, and dashboard interaction tests. Dashboard cloud operations are mocked in these tests; they do not send signup emails or verify a real account's login. Streamlit behavior follows its [forms](https://docs.streamlit.io/develop/api-reference/execution-flow/st.form), [session state](https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state), and [AppTest](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest) APIs.
 
