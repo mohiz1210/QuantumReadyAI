@@ -32,8 +32,8 @@ PROJECT = Path(__file__).resolve().parents[2]
 ORIGINS = {"http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:8000", "http://localhost:8000"}
 HOSTED = os.environ.get("QR_MODE") == "hosted"
 if HOSTED:
-    ORIGINS = {origin.strip() for origin in os.environ.get("QR_FRONTEND_ORIGINS", "").split(",")
-               if origin.strip()}
+    ORIGINS = {value for origin in os.environ.get("QR_FRONTEND_ORIGINS", "").split(",")
+               if (value := origin.strip().removesuffix("/"))}
     api_hosts = [host.strip() for host in os.environ.get("QR_API_HOSTS", "").split(",") if host.strip()]
     render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
     if render_hostname:
