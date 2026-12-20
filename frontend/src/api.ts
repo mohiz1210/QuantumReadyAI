@@ -11,8 +11,10 @@ export type AskResult = { question: string; corpus_version: string; mode: string
 export type SavedScan = { id: string; repository_id: string; created_at: string; files_scanned: number; finding_count: number; issue_count: number; report?: Report };
 export type PublicConfig = { supabase_url: string; supabase_publishable_key: string; scan_root: string; corpus_version: string; sources_count: number; generation_configured: boolean };
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
 export async function request<T>(path: string, schema: z.ZodType<T>, options: RequestInit = {}, accessToken?: string): Promise<T> {
-  const response = await fetch(`/api${path}`, { ...options, headers: {
+  const response = await fetch(`${API_BASE}/api${path}`, { ...options, headers: {
     ...(options.method === 'POST' ? { 'Content-Type': 'application/json', 'X-QuantumReady-Client': '1' } : {}),
     ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}), ...options.headers,
   } });

@@ -66,6 +66,14 @@ Sign in or create an account in the sidebar to save reports and browse your late
 
 This dashboard is intended for a trusted local workstation. Its repository path field accesses the server's filesystem; do not expose it publicly or deploy it as a multi-user hosted service. Hosted repository ingestion and resource isolation are future work. It does not execute target source files, install target dependencies, or use the privileged database connection for app operations.
 
+## Vercel frontend deployment
+
+The root `vercel.json` builds and serves the React/Vite app as a static frontend and rewrites browser routes to `index.html`. In Vercel, import this repository with the project root set to the repository root; `vercel.json` supplies the install, build, and output commands.
+
+The React app calls `/api` on the same origin by default. For Vercel, configure the `VITE_API_BASE_URL` environment variable in Project Settings to the HTTPS origin of a separately deployed API, then redeploy. `frontend/.env.example` documents this public frontend setting; never put Hugging Face tokens, Supabase database passwords, or service-role keys in any `VITE_*` variable.
+
+This repository does not yet provide a production hosted API deployment. The current FastAPI service scans local directories and is restricted to loopback hosts, so it must not be exposed as a public Vercel function. A Vercel frontend deployment without a separately secured compatible API can load the interface, but scan, RAG, and authenticated history requests will fail. Do not use the local scanner API for public multi-user traffic; hosted repository ingestion needs isolation, resource limits, rate limits, authentication, and an explicit security review.
+
 Run `python -m unittest discover -s tests -v` for scanner, export, and dashboard interaction tests. Dashboard cloud operations are mocked in these tests; they do not send signup emails or verify a real account's login. Streamlit behavior follows its [forms](https://docs.streamlit.io/develop/api-reference/execution-flow/st.form), [session state](https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state), and [AppTest](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest) APIs.
 
 ## RAG knowledge assistant
