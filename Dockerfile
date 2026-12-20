@@ -8,7 +8,7 @@ COPY examples/demo_repository ./examples/demo_repository
 COPY examples/sample_crypto_project ./examples/sample_crypto_project
 ENV PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1 QR_MODE=hosted \
     QR_HOSTED_SEMANTIC=1 QR_EMBEDDING_CACHE=/opt/quantumready/embeddings \
-    HF_HUB_DISABLE_IMPLICIT_TOKEN=1
+    HF_HOME=/opt/quantumready/embeddings/hub-cache HF_HUB_DISABLE_IMPLICIT_TOKEN=1
 USER 65534:65534
 RUN python -m quantumready prepare-embeddings
 ENV HF_HUB_OFFLINE=1
