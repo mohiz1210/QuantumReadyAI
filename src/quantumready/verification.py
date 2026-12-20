@@ -24,7 +24,7 @@ print(json.dumps({"exit_code": result.returncode, "elapsed_seconds": time.monoto
 """
 
 
-def verify_revision(directory: Path, image: str) -> dict:
+def validate_revision(directory: Path, image: str) -> Path:
     directory = directory.resolve(strict=True)
     if not directory.is_dir() or not (directory / "tests").is_dir():
         raise ValueError("Each revision needs a tests directory.")
@@ -32,6 +32,11 @@ def verify_revision(directory: Path, image: str) -> dict:
         raise ValueError("Docker bind mount paths cannot contain a comma.")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", image):
         raise ValueError("Provide the full image ID of a locally built or reviewed Linux Python test image.")
+    return directory
+
+
+def verify_revision(directory: Path, image: str) -> dict:
+    directory = validate_revision(directory, image)
     name = f"qr-verify-{uuid4().hex}"
     command = [
         "docker", "run", "--rm", "--name", name, "--pull=never",

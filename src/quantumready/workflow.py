@@ -1,9 +1,23 @@
 """Build a defensive migration review from static inventory evidence."""
 
 from collections import defaultdict
+from pathlib import Path
 
 from .assessment import assess
 from .knowledge import load_corpus, retrieve, tokens
+from .verification import verify_revision
+
+
+def compare_revisions(result: dict, baseline: Path, candidate: Path, image: str) -> str:
+    result["verification"] = {
+        "baseline": verify_revision(baseline, image),
+        "candidate": verify_revision(candidate, image),
+        "image": image,
+    }
+    comparison = result["verification"]
+    status = "failed" if comparison["baseline"]["exit_code"] or comparison["candidate"]["exit_code"] else "passed"
+    result["stages"][-1]["status"] = status
+    return status
 
 
 def migration_review(report: dict, question: str = "", corpus: dict | None = None) -> dict:

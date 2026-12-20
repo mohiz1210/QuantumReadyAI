@@ -61,9 +61,11 @@ reviewed corpus. The CLI coordinates inventory, planning, and optional
 verification of an explicit candidate. Git patch export supports reviewed
 changes between commits.
 
-Embedding-based graph retrieval, automatic application source edits, and
-unattended workflow execution remain open. The hosted API has a container
-build and deployment settings. It needs a hosting destination and deployed
-frontend origin for a public rollout.
+The workstation job queue runs explicitly submitted baseline and candidate
+comparisons unattended while a worker is active. Results and job states
+persist locally. Embedding-based graph retrieval and automatic application
+source edits remain open. The hosted API has a container build and
+deployment settings. It needs a hosting destination and deployed frontend
+origin for a public rollout.
 
 Cryptanalytic attacks and mathematical hardness assessments are outside this platform's scope.

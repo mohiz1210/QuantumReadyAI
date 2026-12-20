@@ -150,6 +150,22 @@ exports a Git patch from two reviewed commits. The destination must be a
 new file. Use the candidate commit to stage and review your chosen library
 and protocol changes.
 
+For unattended verification on the workstation, submit two clean, reviewed
+snapshots and start a worker. Keep the snapshot directories unchanged until
+the job finishes. The queue stores their paths and the selected image ID.
+
+```powershell
+python -m quantumready jobs submit .\baseline .\candidate --image sha256:IMAGE_ID
+python -m quantumready jobs work --watch
+python -m quantumready jobs status JOB_ID
+```
+
+Use a second terminal for status while the worker watches. Results persist in
+`reports/jobs.sqlite3`. Workers claim jobs atomically, then run the same
+comparison used by the interactive CLI. After a hard process stop, a job may
+remain marked as running. Confirm that its worker has stopped before
+submitting a replacement.
+
 1. Expand inventory coverage with dependency manifests, scoped symbol resolution, and coverage reporting.
 2. Expand the reviewed knowledge corpus and evaluate retrieval and citation support beyond the initial smoke tests.
 3. Add migration planning and reviewable patches using established cryptographic libraries.
