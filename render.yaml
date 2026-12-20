@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: quantumready-ai-api
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: QR_MODE
+        value: hosted
+      - key: PORT
+        value: "8000"
+      - key: QR_FRONTEND_ORIGINS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

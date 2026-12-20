@@ -65,8 +65,10 @@ The workstation job queue runs explicitly submitted baseline and candidate
 comparisons unattended while a worker is active. Results and job states
 persist locally. The workstation review supports optional local sentence
 embeddings and expansion along cited standard relationships. Automatic
-application source edits remain open. The hosted API has a container build and
-deployment settings. It needs a hosting destination and deployed frontend
-origin for a public rollout.
+rewrites of existing protocol call sites remain open. The CLI can generate
+an ML-KEM-768 adapter patch for a Python module explicitly marked for
+migration. The hosted API has a container build and a Render Blueprint.
+A Render account with repository access and the deployed Vercel frontend
+origin are needed for the public rollout.
 
 Cryptanalytic attacks and mathematical hardness assessments are outside this platform's scope.

@@ -49,6 +49,10 @@ def main() -> int:
     patch.add_argument("baseline")
     patch.add_argument("candidate")
     patch.add_argument("output", type=Path)
+    generate_patch = commands.add_parser("generate-patch", help="Draft an ML-KEM-768 adapter patch from a marked Python stub")
+    generate_patch.add_argument("repository", type=Path)
+    generate_patch.add_argument("target", help="Repository-relative path of the marked Python stub")
+    generate_patch.add_argument("output", type=Path)
     jobs = commands.add_parser("jobs", help="Queue and run reviewed migration comparisons locally")
     jobs.add_argument("--queue", type=Path, default=Path("reports/jobs.sqlite3"))
     job_commands = jobs.add_subparsers(dest="job_command", required=True)
@@ -67,6 +71,10 @@ def main() -> int:
     if args.command == "scan" and args.upload and (not args.name or not args.email):
         parser.error("--upload requires --name and --email")
     try:
+        if args.command == "generate-patch":
+            from .migration_patch import generate_patch as draft_patch
+            print(f"Generated {draft_patch(args.repository, args.target, args.output)} patch bytes for review.")
+            return 0
         if args.command == "prepare-embeddings":
             from .semantic import MODEL_NAME, SemanticUnavailable, prepare_model
             try:
@@ -166,7 +174,7 @@ def main() -> int:
                 connection.auth.sign_out()
         return 2 if report["issues"] else 0
     except (OSError, ValueError) as error:
-        if args.command in {"verify-migration", "migration-review", "export-patch", "jobs"} or (args.command == "scan" and not args.upload):
+        if args.command in {"verify-migration", "migration-review", "export-patch", "generate-patch", "jobs"} or (args.command == "scan" and not args.upload):
             print(f"Error: {error}", file=sys.stderr)
         else:
             print(f"Operation failed ({type(error).__name__}). Check configuration and inputs. "

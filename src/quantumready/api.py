@@ -35,6 +35,9 @@ if HOSTED:
     ORIGINS = {origin.strip() for origin in os.environ.get("QR_FRONTEND_ORIGINS", "").split(",")
                if origin.strip()}
     api_hosts = [host.strip() for host in os.environ.get("QR_API_HOSTS", "").split(",") if host.strip()]
+    render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+    if render_hostname:
+        api_hosts.append(render_hostname)
     if not ORIGINS or not api_hosts or any("*" in host for host in api_hosts):
         raise RuntimeError("Hosted mode requires QR_FRONTEND_ORIGINS and exact QR_API_HOSTS.")
 else:

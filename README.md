@@ -81,6 +81,14 @@ knowledge and authenticated report history. Hosted mode supports bundled
 example scans, evidence retrieval, and migration reviews. Workstation
 mode supports repository scanning and optional remote answer generation.
 
+For Render, import the GitHub repository as a Blueprint using
+`render.yaml`. The Blueprint selects the free Docker web service and checks
+`/api/health`. Enter the Vercel frontend origin (without a trailing slash)
+for `QR_FRONTEND_ORIGINS`, plus the Supabase URL and publishable key. Render
+supplies its public API hostname automatically. In Vercel, set
+`VITE_API_BASE_URL` to the HTTPS URL assigned to the Render service and
+redeploy the frontend. See the [Render Blueprint reference](https://render.com/docs/blueprint-spec).
+
 Run `python -m unittest discover -s tests -v` for scanner, export, and dashboard interaction tests. Dashboard cloud operations are mocked in these tests; they do not send signup emails or verify a real account's login. Streamlit behavior follows its [forms](https://docs.streamlit.io/develop/api-reference/execution-flow/st.form), [session state](https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state), and [AppTest](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest) APIs.
 
 ## RAG knowledge assistant
@@ -165,6 +173,22 @@ relationship to that standard. Similarity ranks evidence for review.
 exports a Git patch from two reviewed commits. The destination must be a
 new file. Use the candidate commit to stage and review your chosen library
 and protocol changes.
+
+To generate an ML-KEM-768 source patch, create a Python module consisting of
+the line `# quantumready: generate mlkem768-adapter` and a newline. Then run:
+
+```powershell
+python -m quantumready generate-patch . mlkem_adapter.py migration.patch
+git apply --check migration.patch
+```
+
+The generator drafts the adapter in a new patch file and leaves the
+repository untouched. The generated adapter uses the
+[cryptography ML-KEM API](https://cryptography.io/en/latest/hazmat/primitives/asymmetric/mlkem/),
+which requires cryptography 47 or later and a backend with ML-KEM support.
+Select this profile for an explicitly planned key-establishment migration.
+Review authenticated key distribution, protocol integration, and key
+derivation before applying the patch to an application.
 
 For unattended verification on the workstation, submit two clean, reviewed
 snapshots and start a worker. Keep the snapshot directories unchanged until
