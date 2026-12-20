@@ -102,6 +102,22 @@ The hosted API uses Supabase's publishable key and user sessions.
 `DATABASE_URL`, service-role credentials, and `HF_TOKEN` are unnecessary
 for this deployment.
 
+### Configure Supabase Auth for the React workspace
+
+The React workspace uses Supabase Auth for email signup, sign-in,
+confirmation, password recovery, and sign-out. In Supabase **Authentication
+→ URL Configuration**, set **Site URL** to the Vercel frontend origin and
+add these exact **Redirect URLs**:
+
+- `https://quantum-ready-ai.vercel.app/auth/confirm`
+- `https://quantum-ready-ai.vercel.app/auth/reset`
+- `http://127.0.0.1:5173/auth/confirm` for workstation testing
+- `http://127.0.0.1:5173/auth/reset` for workstation testing
+
+Add equivalent callback URLs if you use a custom domain. The frontend uses
+PKCE, so complete email confirmation and recovery in the browser where the
+request started. [Supabase redirect URL configuration](https://supabase.com/docs/guides/auth/redirect-urls)
+
 Run `python -m unittest discover -s tests -v` for scanner, export, and dashboard interaction tests. Dashboard cloud operations are mocked in these tests; they do not send signup emails or verify a real account's login. Streamlit behavior follows its [forms](https://docs.streamlit.io/develop/api-reference/execution-flow/st.form), [session state](https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state), and [AppTest](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest) APIs.
 
 ## RAG knowledge assistant

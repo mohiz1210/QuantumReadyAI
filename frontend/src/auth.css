@@ -1,0 +1,71 @@
+.auth-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 42%) 1fr;
+  min-height: 100dvh;
+  background: #101010;
+}
+.auth-aside {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(28px, 5vw, 76px);
+  background: radial-gradient(ellipse at 30% 50%, #262626, #151515 70%);
+  border-right: 1px solid #303030;
+}
+.auth-brand, .auth-back {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  align-self: flex-start;
+}
+.auth-brand { font-weight: 750; }
+.auth-aside-content { margin: auto 0; max-width: 360px; padding: 48px 0; }
+.auth-emblem {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  color: #e4e4e4;
+  border: 1px solid #585858;
+  background: #222;
+  border-radius: 24px;
+  margin-bottom: 24px;
+}
+.auth-content {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  padding: clamp(20px, 5vw, 64px);
+}
+.auth-back, .auth-card { width: min(100%, 490px); }
+.auth-back { color: #c4c4c4; font-size: .9rem; }
+.auth-card {
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid #353535;
+  background: #191919;
+}
+.auth-card a { color: #dedede; text-decoration: underline; text-underline-offset: 3px; }
+.auth-primary { --button-bg: #e9e9e9; --button-color: #141414; --button-hover: #c6c6c6; }
+.auth-primary:disabled { color: #a7a7a7; background: #2d2d2d; }
+.app-navbar .nav-link[aria-current='page'] { box-shadow: inset 2px 0 #d3d3d3; }
+.app-navbar .nav-link { min-height: 44px; font-size: .85rem; }
+.app-navbar .nav-label { margin-bottom: 8px; color: #a4a4a4 !important; }
+.app-navbar .profile-button { background: #191919; }
+.app-navbar .avatar { background: #303030; color: #e5e5e5; }
+.topbar .eyebrow { color: #a4a4a4 !important; padding: 0; }
+.topbar .mantine-Badge-root { color: #ddd; background: #242424; }
+@media (max-width: 47.99em) {
+  .auth-layout { grid-template-columns: 1fr; align-content: start; }
+  .auth-aside { padding: 20px; border-right: 0; border-bottom: 1px solid #303030; }
+  .auth-aside-content { display: none; }
+  .mobile-top {
+    display: flex;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 101;
+    background: #111;
+  }
+  .app-navbar { top: 54px; height: calc(100dvh - 54px); }
+  .app-navbar .rail { min-height: 100%; }
+}
