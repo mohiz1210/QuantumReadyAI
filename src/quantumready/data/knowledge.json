@@ -1,0 +1,68 @@
+{
+  "version": "2026-12-20.1",
+  "description": "Manually reviewed summaries of official publication landing pages; not full standards text.",
+  "sources": [
+    {
+      "id": "fips203",
+      "title": "FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "publisher": "NIST",
+      "published": "2024-08-13",
+      "reviewed_at": "2026-12-20",
+      "status": "Final standard; publication page includes a potential-update notice",
+      "passages": [
+        {"id": "purpose", "section": "Abstract", "tags": ["ML-KEM", "KEM", "key establishment", "shared secret", "FIPS 203"], "text": "FIPS 203 specifies ML-KEM, a key-encapsulation mechanism. A KEM establishes a shared secret between two parties over a public channel under the required conditions. The resulting secret can be used with symmetric cryptographic algorithms for encryption and authentication. The standard names ML-KEM-512, ML-KEM-768, and ML-KEM-1024 as its parameter sets."},
+        {"id": "updates", "section": "Planning Note", "tags": ["ML-KEM", "FIPS 203", "errata", "implementation updates"], "text": "The FIPS 203 publication page has a planning note dated November 17, 2025. It points implementers to a spreadsheet of potential corrections for a future update or revision. Review the current publication page and its errata before implementing the standard."}
+      ]
+    },
+    {
+      "id": "fips204",
+      "title": "FIPS 204: Module-Lattice-Based Digital Signature Standard",
+      "url": "https://csrc.nist.gov/pubs/fips/204/final",
+      "publisher": "NIST",
+      "published": "2024-08-13",
+      "reviewed_at": "2026-12-20",
+      "status": "Final standard; publication page includes a potential-update notice",
+      "passages": [
+        {"id": "purpose", "section": "Abstract and Planning Note", "tags": ["ML-DSA", "digital signatures", "signing", "verification", "FIPS 204"], "text": "FIPS 204 specifies ML-DSA for creating and verifying digital signatures. Signatures help identify unauthorized changes to data and authenticate the signer. Its role is digital signatures. The publication page includes a July 31, 2026 planning note directing readers to potential corrections for a later revision, and links to a PQC FIPS FAQ."}
+      ]
+    },
+    {
+      "id": "fips205",
+      "title": "FIPS 205: Stateless Hash-Based Digital Signature Standard",
+      "url": "https://csrc.nist.gov/pubs/fips/205/final",
+      "publisher": "NIST",
+      "published": "2024-08-13",
+      "reviewed_at": "2026-12-20",
+      "status": "Final standard",
+      "passages": [
+        {"id": "purpose", "section": "Abstract", "tags": ["SLH-DSA", "digital signatures", "hash-based", "SPHINCS", "FIPS 205"], "text": "FIPS 205 specifies SLH-DSA, a stateless hash-based digital signature algorithm derived from SPHINCS+. Its signature functionality supports detecting data changes and authenticating a signer. This publication concerns digital signatures."}
+      ]
+    },
+    {
+      "id": "sp800227",
+      "title": "SP 800-227: Recommendations for Key-Encapsulation Mechanisms",
+      "url": "https://csrc.nist.gov/pubs/sp/800/227/final",
+      "publisher": "NIST",
+      "published": "2025-09-18",
+      "reviewed_at": "2026-12-20",
+      "status": "Final publication",
+      "passages": [
+        {"id": "scope", "section": "Abstract", "tags": ["KEM", "key establishment", "implementation", "shared secret", "SP 800-227"], "text": "SP 800-227 provides guidance on implementing and using key-encapsulation mechanisms. It covers KEM definitions, properties, and applications. It describes the use of an established shared secret with symmetric algorithms for communication functions including encryption and authentication. The publication is an implementation-guidance reference to consult alongside the relevant KEM standard."}
+      ]
+    },
+    {
+      "id": "nccoe-migration",
+      "title": "NCCoE: Migration to Post-Quantum Cryptography",
+      "url": "https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc",
+      "publisher": "NIST NCCoE",
+      "published": null,
+      "reviewed_at": "2026-12-20",
+      "status": "Project overview; linked deliverables have their own publication status",
+      "passages": [
+        {"id": "inventory", "section": "Project workstreams", "tags": ["migration", "inventory", "discovery", "planning", "repositories"], "text": "The NCCoE migration project describes a workstream for cryptographic visibility and management. Discovery tools and inventories help organizations understand where and how cryptography protects their data and systems. This knowledge supports migration roadmaps and prioritization. The project covers cryptography in hardware, software, and services."},
+        {"id": "interoperability", "section": "Project workstreams and abstract", "tags": ["migration", "interoperability", "benchmarking", "protocols", "certificates", "testing"], "text": "The NCCoE project has an interoperability and benchmarking workstream for NIST-standardized post-quantum algorithms. It supports product implementers and protocol standards work. The project includes internet protocols and digital-trust uses such as certificates, identity verification, key exchanges, and code signatures. Its linked reports and drafts must be checked for their individual status."}
+      ]
+    }
+  ]
+}

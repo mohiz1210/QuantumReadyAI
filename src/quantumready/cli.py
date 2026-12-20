@@ -1,0 +1,104 @@
+import argparse
+import json
+import sys
+from getpass import getpass
+from pathlib import Path
+from uuid import UUID
+
+from .scanner import inventory
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="QuantumReady AI cryptography inventory")
+    parser.add_argument("--env-file", type=Path, default=Path(".env"),
+                        help="Explicit configuration file (default: .env in current directory)")
+    commands = parser.add_subparsers(dest="command", required=True)
+    scan = commands.add_parser("scan", help="Inventory Python cryptography API references")
+    scan.add_argument("repository", type=Path)
+    scan.add_argument("--output", type=Path, help="Write a JSON report to a new file")
+    scan.add_argument("--upload", action="store_true", help="Upload file evidence to your Supabase account")
+    scan.add_argument("--name", help="Repository label required for upload")
+    scan.add_argument("--email", help="Supabase account email required for upload")
+    commands.add_parser("db-check", help="Check the privileged database connection")
+    migrate = commands.add_parser("db-migrate", help="Apply pending database migrations")
+    migrate.add_argument("--directory", type=Path, default=Path("supabase/migrations"))
+    listing = commands.add_parser("scans", help="List your latest 50 saved scans")
+    listing.add_argument("--email", required=True)
+    show = commands.add_parser("show-scan", help="Retrieve one of your saved scan reports")
+    show.add_argument("scan_id", type=UUID)
+    show.add_argument("--email", required=True)
+    signup = commands.add_parser("signup", help="Register a Supabase account")
+    signup.add_argument("--email", required=True)
+    ask = commands.add_parser("ask", help="Retrieve cited standards summaries and optionally generate an answer")
+    ask.add_argument("question")
+    ask.add_argument("--generate", action="store_true", help="Send question and public passages to Hugging Face")
+    args = parser.parse_args()
+    if args.command == "scan" and args.upload and (not args.name or not args.email):
+        parser.error("--upload requires --name and --email")
+    try:
+        if args.command != "scan" or args.upload:
+            from .config import load_config
+            load_config(args.env_file)
+        if args.command == "ask":
+            from .rag import answer
+            result = answer(args.question, use_model=args.generate)
+            print(json.dumps(result, indent=2))
+            return 2 if args.generate and result["mode"] != "generated" else 0
+        if args.command in {"db-check", "db-migrate"}:
+            from .database import check_database, migrate as apply_migrations
+            if args.command == "db-check":
+                check_database()
+                print("Database connection successful (TLS required).")
+            else:
+                applied = apply_migrations(args.directory)
+                print("Applied: " + ", ".join(applied) if applied else "Database migrations already up to date.")
+            return 0
+        if args.command == "signup":
+            from .cloud import client
+            password = getpass("New account password (not database password): ")
+            if password != getpass("Confirm password: "):
+                raise ValueError("Passwords did not match.")
+            client().auth.sign_up({"email": args.email, "password": password})
+            print("Signup request submitted. Check your email if confirmation is enabled.")
+            return 0
+        if args.command in {"scans", "show-scan"}:
+            from .cloud import sign_in, list_scans, get_scan
+            connection = sign_in(args.email, getpass("Account password: "))
+            try:
+                result = list_scans(connection) if args.command == "scans" else get_scan(connection, str(args.scan_id))
+                print(json.dumps(result, indent=2))
+            finally:
+                connection.auth.sign_out()
+            return 0
+        report = inventory(args.repository)
+        payload = json.dumps(report, indent=2) + "\n"
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            with args.output.open("x", encoding="utf-8") as destination:
+                destination.write(payload)
+            print(f"Scanned {report['files_scanned']} Python files; "
+                  f"{len(report['findings'])} references; {len(report['issues'])} issues. "
+                  f"Report: {args.output}")
+        else:
+            print(payload, end="")
+        if args.upload:
+            from .cloud import sign_in, save_report
+            connection = sign_in(args.email, getpass("Account password: "))
+            try:
+                scan_id = save_report(connection, args.name, report)
+                print(f"Saved scan: {scan_id}", file=sys.stderr)
+            finally:
+                connection.auth.sign_out()
+        return 2 if report["issues"] else 0
+    except (OSError, ValueError) as error:
+        if args.command == "scan" and not args.upload:
+            print(f"Error: {error}", file=sys.stderr)
+        else:
+            print(f"Operation failed ({type(error).__name__}). Check configuration and inputs. "
+                  "Sensitive service details were omitted.", file=sys.stderr)
+        return 1
+    except Exception as error:
+        # SDK/driver exceptions can include URLs, credentials or request contents.
+        print(f"Operation failed ({type(error).__name__}). Check configuration, account access, "
+              "and connectivity. Sensitive service details were omitted.", file=sys.stderr)
+        return 1
