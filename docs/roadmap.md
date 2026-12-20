@@ -63,8 +63,9 @@ changes between commits.
 
 The workstation job queue runs explicitly submitted baseline and candidate
 comparisons unattended while a worker is active. Results and job states
-persist locally. Embedding-based graph retrieval and automatic application
-source edits remain open. The hosted API has a container build and
+persist locally. The workstation review supports optional local sentence
+embeddings and expansion along cited standard relationships. Automatic
+application source edits remain open. The hosted API has a container build and
 deployment settings. It needs a hosting destination and deployed frontend
 origin for a public rollout.
 

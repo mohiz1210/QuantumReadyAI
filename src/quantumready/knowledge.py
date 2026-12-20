@@ -26,7 +26,7 @@ def load_corpus() -> dict:
     return corpus
 
 
-def retrieve(question: str, limit: int = 4, corpus: dict | None = None) -> dict:
+def retrieve(question: str, limit: int = 4, corpus: dict | None = None, *, semantic: bool = False) -> dict:
     if not question.strip() or len(question) > 1500:
         raise ValueError("Enter a question between 1 and 1500 characters.")
     if not 1 <= limit <= 5:
@@ -41,9 +41,16 @@ def retrieve(question: str, limit: int = 4, corpus: dict | None = None) -> dict:
             chunk["chunk_id"] = source["id"] + ":" + passage["id"]
             chunk["text_sha256"] = sha256(passage["text"].encode()).hexdigest()
             chunks.append(chunk)
-    documents = [Counter(tokens(" ".join([chunk["title"], *chunk["tags"], chunk["text"]]))) for chunk in chunks]
+    return rank_passages(question, limit, corpus, chunks, semantic)
+
+
+def rank_passages(question: str, limit: int, corpus: dict, chunks: list[dict], semantic: bool) -> dict:
+    from .semantic import MIN_SIMILARITY, MODEL_NAME, SemanticUnavailable, similarity_scores
+
+    texts = [" ".join([chunk["title"], *chunk["tags"], chunk["text"]]) for chunk in chunks]
+    documents = [Counter(tokens(text)) for text in texts]
     lengths = [sum(document.values()) for document in documents]
-    average = sum(lengths) / len(lengths)
+    average = sum(lengths) / len(lengths) if lengths else 1
     query = set(tokens(question))
     scored = []
     for chunk, document, length in zip(chunks, documents, lengths):
@@ -57,5 +64,26 @@ def retrieve(question: str, limit: int = 4, corpus: dict | None = None) -> dict:
         if score > 0 and len(matched) / max(len(query), 1) >= 0.15:
             scored.append({**chunk, "score": round(score, 4)})
     scored.sort(key=lambda chunk: (-chunk["score"], chunk["chunk_id"]))
+    mode, notice = "keyword", None
+    if semantic and texts:
+        try:
+            scores = similarity_scores(question, [chunk["text"] for chunk in chunks])
+            semantic_hits = {chunk["chunk_id"]: {**chunk, "semantic_score": round(score, 4)}
+                             for chunk, score in zip(chunks, scores, strict=True) if score >= MIN_SIMILARITY}
+            keyword_ranks = {chunk["chunk_id"]: i for i, chunk in enumerate(scored, 1)}
+            semantic_ranks = {chunk["chunk_id"]: i for i, chunk in enumerate(
+                sorted(semantic_hits.values(), key=lambda row: (-row["semantic_score"], row["chunk_id"])), 1)}
+            merged = {}
+            for chunk in [*semantic_hits.values(), *scored]:
+                merged.setdefault(chunk["chunk_id"], {}).update(chunk)
+            for key, chunk in merged.items():
+                chunk["score"] = round(sum(1 / (20 + ranks[key])
+                                           for ranks in (keyword_ranks, semantic_ranks) if key in ranks), 6)
+            scored = sorted(merged.values(), key=lambda chunk: (-chunk["score"], chunk["chunk_id"]))
+            mode = "hybrid"
+        except SemanticUnavailable as error:
+            notice = str(error)
     hits = [{**chunk, "citation_id": f"S{index}"} for index, chunk in enumerate(scored[:limit], 1)]
-    return {"corpus_version": corpus["version"], "corpus_sha256": corpus["sha256"], "sources": hits}
+    return {"corpus_version": corpus["version"], "corpus_sha256": corpus["sha256"], "sources": hits,
+            "retrieval_mode": mode, "embedding_model": MODEL_NAME if mode == "hybrid" else None,
+            "retrieval_notice": notice}

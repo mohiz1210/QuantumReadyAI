@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Card, Group, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Assessment, request, type Report } from './api';
@@ -16,10 +16,12 @@ const Review = z.object({
   })),
   relationships: z.array(z.object({ path: z.string(), algorithms: z.array(z.string()) })),
   graph_evidence: z.array(z.object({
-    algorithm: z.string(), evidence: Assessment.shape.findings,
+    algorithm: z.string(), evidence: Assessment.shape.findings, match: z.string().optional(),
     sources: z.array(z.object({ id: z.string(), title: z.string(), url: z.url() })),
   })),
-  retrieval: z.object({ sources: z.array(z.object({
+  retrieval: z.object({
+    retrieval_mode: z.string().optional(), retrieval_notice: z.string().nullish(),
+    sources: z.array(z.object({
     chunk_id: z.string(), title: z.string(), url: z.url(), text: z.string(),
   })) }).nullable(),
   stages: z.array(z.object({ name: z.string(), status: z.string() })),
@@ -27,10 +29,11 @@ const Review = z.object({
 
 export function MigrationReview({ report }: { report: Report }) {
   const [question, setQuestion] = useState('');
+  const [semantic, setSemantic] = useState(false);
   const review = useMutation({
     mutationFn: () => request('/migration-review', Review, {
       method: 'POST',
-      body: JSON.stringify({ report, question }),
+      body: JSON.stringify({ report, question, semantic }),
     }),
   });
   const result = review.data;
@@ -44,14 +47,20 @@ export function MigrationReview({ report }: { report: Report }) {
       <TextInput mt="md" label="Evidence to trace" maxLength={1500} value={question}
         onChange={event => setQuestion(event.currentTarget.value)}
         placeholder="Search for an algorithm, path, or API symbol" />
+      <Checkbox mt="sm" checked={semantic} onChange={event => setSemantic(event.currentTarget.checked)}
+        label="Use local semantic search" />
     </Card>
     {review.isError && <Alert role="alert">{review.error.message}</Alert>}
     {result && <>
       {result.retrieval && <Card className="panel">
         <Title order={4}>Related evidence</Title>
+        <Text size="sm" c="dimmed">
+          {result.retrieval.retrieval_mode === 'hybrid' ? 'Semantic and keyword matches' : 'Keyword matches'}
+        </Text>
+        {result.retrieval.retrieval_notice && <Alert mt="sm">{result.retrieval.retrieval_notice}</Alert>}
         {result.graph_evidence.length === 0 && <Text size="sm">No matching inventory relationships.</Text>}
         {result.graph_evidence.map(match => <details key={match.algorithm}>
-          <summary>{match.algorithm} · {match.evidence.length} references</summary>
+          <summary>{match.algorithm} · {match.evidence.length} references{match.match && ` · ${match.match}`}</summary>
           <ul>{match.evidence.map((finding, index) =>
             <li key={index}>{finding.path}:{finding.line} · {finding.symbol}</li>
           )}</ul>

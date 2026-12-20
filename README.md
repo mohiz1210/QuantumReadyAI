@@ -145,6 +145,22 @@ file and algorithm relationships, and cited passages. Pass both
 `--baseline .\baseline` and `--image sha256:IMAGE_ID` to include container
 comparison results and update the verification stage.
 
+Migration review can also combine sentence embeddings with keyword ranking.
+On the workstation, install the optional extra and prepare the model once:
+
+```powershell
+uv sync --locked --extra semantic
+.\.venv\Scripts\python.exe -m quantumready prepare-embeddings
+.\.venv\Scripts\python.exe -m quantumready migration-review .\examples\sample_crypto_project --semantic --question "How can peers end up with the same secret?"
+```
+
+In React, select **Use local semantic search** before preparing a review.
+The setup command downloads MiniLM to `reports/embeddings`. Review-time
+embedding runs locally from that cache. If the cache or dependency is
+unavailable, the review displays keyword results with a notice. A linked
+standard expands the review to inventory references with a documented
+relationship to that standard. Similarity ranks evidence for review.
+
 `python -m quantumready export-patch . BASELINE_COMMIT CANDIDATE_COMMIT migration.patch`
 exports a Git patch from two reviewed commits. The destination must be a
 new file. Use the candidate commit to stage and review your chosen library

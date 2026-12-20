@@ -20,7 +20,7 @@ def compare_revisions(result: dict, baseline: Path, candidate: Path, image: str)
     return status
 
 
-def migration_review(report: dict, question: str = "", corpus: dict | None = None) -> dict:
+def migration_review(report: dict, question: str = "", corpus: dict | None = None, *, semantic: bool = False) -> dict:
     assessment = assess(report)
     corpus = corpus or load_corpus()
     sources = {source["id"]: source for source in corpus["sources"]}
@@ -54,18 +54,23 @@ def migration_review(report: dict, question: str = "", corpus: dict | None = Non
             "evidence": findings,
         })
     graph_evidence = []
+    retrieval = retrieve(question, corpus=corpus, semantic=semantic) if question.strip() else None
     if question.strip():
         query_terms = set(tokens(question))
+        semantic_sources = {chunk["source_id"] for chunk in retrieval["sources"]
+                            if "semantic_score" in chunk} - {"nccoe-migration"}
         for task in tasks:
             matched = [finding for finding in task["evidence"]
                        if query_terms.intersection(tokens(" ".join((
                            finding["algorithm"], finding["path"], finding["symbol"]
                        ))))]
-            if matched:
+            linked = [source for source in task["citations"] if source["id"] in semantic_sources]
+            if matched or linked:
                 graph_evidence.append({
                     "algorithm": task["algorithm"],
-                    "evidence": matched,
-                    "sources": task["citations"],
+                    "evidence": matched or task["evidence"][:10],
+                    "sources": task["citations"] if matched else linked,
+                    "match": "keyword" if matched else "linked standard",
                 })
     return {
         "assessment": assessment,
@@ -73,7 +78,7 @@ def migration_review(report: dict, question: str = "", corpus: dict | None = Non
         "relationships": [{"path": path, "algorithms": sorted(algorithms)}
                           for path, algorithms in sorted(files.items())],
         "graph_evidence": graph_evidence,
-        "retrieval": retrieve(question, corpus=corpus) if question.strip() else None,
+        "retrieval": retrieval,
         "stages": [
             {"name": "Inventory", "status": "issues reported" if report["issues"] else "complete"},
             {"name": "Assessment and planning", "status": "ready for review" if tasks else "no matching evidence"},

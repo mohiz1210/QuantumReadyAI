@@ -20,6 +20,9 @@ dependencies = [
 [project.scripts]
 quantumready = "quantumready.cli:main"
 
+[project.optional-dependencies]
+semantic = ["fastembed>=0.7,<1"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

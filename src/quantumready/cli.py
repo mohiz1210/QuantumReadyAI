@@ -40,6 +40,8 @@ def main() -> int:
     review = commands.add_parser("migration-review", help="Scan a candidate and prepare a cited migration review")
     review.add_argument("candidate", type=Path)
     review.add_argument("--question", default="")
+    review.add_argument("--semantic", action="store_true", help="Use cached local sentence embeddings with keyword retrieval")
+    commands.add_parser("prepare-embeddings", help="Download the local embedding model for Migration review")
     review.add_argument("--baseline", type=Path)
     review.add_argument("--image", help="Local test image ID for optional baseline comparison")
     patch = commands.add_parser("export-patch", help="Export a patch between reviewed Git commits")
@@ -65,6 +67,15 @@ def main() -> int:
     if args.command == "scan" and args.upload and (not args.name or not args.email):
         parser.error("--upload requires --name and --email")
     try:
+        if args.command == "prepare-embeddings":
+            from .semantic import MODEL_NAME, SemanticUnavailable, prepare_model
+            try:
+                prepare_model()
+            except SemanticUnavailable as error:
+                print(error, file=sys.stderr)
+                return 1
+            print(f"Prepared {MODEL_NAME}.")
+            return 0
         if args.command == "jobs":
             from .jobs import job_status, submit as submit_job, work
             if args.job_command == "submit":
@@ -84,7 +95,7 @@ def main() -> int:
         if args.command == "migration-review":
             from .workflow import compare_revisions, migration_review
             report = inventory(args.candidate)
-            result = migration_review(report, args.question)
+            result = migration_review(report, args.question, semantic=args.semantic)
             if args.baseline:
                 compare_revisions(result, args.baseline, args.candidate, args.image)
             print(json.dumps(result, indent=2))

@@ -106,6 +106,7 @@ class AssessmentRequest(BaseModel):
 
 class ReviewRequest(AssessmentRequest):
     question: str = Field(default="", max_length=1500)
+    semantic: bool = False
 
 
 class SaveRequest(BaseModel):
@@ -225,7 +226,11 @@ def review(request: ReviewRequest):
         validate_report(request.report)
     except ValueError:
         raise HTTPException(422, "Invalid scan report.") from None
-    return migration_review(request.report, request.question, database_corpus())
+    result = migration_review(request.report, request.question, database_corpus(),
+                              semantic=request.semantic and not HOSTED)
+    if HOSTED and request.semantic and result["retrieval"]:
+        result["retrieval"]["retrieval_notice"] = "Semantic search is available in the workstation app."
+    return result
 
 
 @app.get("/api/sources")
