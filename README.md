@@ -96,7 +96,7 @@ mode supports repository scanning and optional remote answer generation.
 
 3. Select **Deploy Blueprint**. When the API is live, copy the service URL shown by Render and open its `/api/health` endpoint. Expect `{"status":"ok","mode":"hosted"}`. Render supplies the API hostname automatically.
 4. In the Vercel frontend project, go to **Settings → Environment Variables**. Set `VITE_API_BASE_URL` in **Production** to the Render service URL, such as `https://your-api.onrender.com`, and redeploy. [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables)
-5. Open the Vercel frontend, go to **Crypto inventory**, and select **Mixed crypto sample**. Hosted mode supports sample scans, standards retrieval, migration review, and authenticated report history. Use the workstation app for local and GitHub repository scans.
+5. Open the Vercel frontend, go to **Crypto inventory**, and select **Mixed crypto sample**. Sign in to scan a public GitHub repository by URL or save and reopen a report. Hosted scans read the default branch archive and cap downloads at 8 MB and supported files at 1,000. Use the workstation app for local folders.
 
 The hosted API uses Supabase's publishable key and user sessions.
 `DATABASE_URL`, service-role credentials, and `HF_TOKEN` are unnecessary
@@ -202,6 +202,10 @@ which requires cryptography 47 or later and a backend with ML-KEM support.
 Select this profile for an explicitly planned key-establishment migration.
 Review authenticated key distribution, protocol integration, and key
 derivation before applying the patch to an application.
+
+The **Migration review** tab also drafts and downloads patches. In the
+browser, the target path identifies the stub for the patch. Use
+`git apply --check` in your checkout to confirm that the stub matches.
 
 For unattended verification on the workstation, submit two clean, reviewed
 snapshots and start a worker. Keep the snapshot directories unchanged until

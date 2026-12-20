@@ -27,6 +27,8 @@ from .rag import answer, database_corpus
 from .scanner import inventory
 from .assessment import assess
 from .workflow import migration_review
+from .github_archive import ArchiveError, scan_public_repository
+from .migration_patch import MARKER, draft_patch
 
 PROJECT = Path(__file__).resolve().parents[2]
 ORIGINS = {"http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:8000", "http://localhost:8000"}
@@ -112,6 +114,10 @@ class ReviewRequest(AssessmentRequest):
     semantic: bool = False
 
 
+class PatchRequest(BaseModel):
+    target: str = Field(min_length=1, max_length=240)
+
+
 class SaveRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     report: dict
@@ -152,14 +158,23 @@ def public_config():
             "supabase_publishable_key": os.environ.get("SUPABASE_PUBLISHABLE_KEY", ""),
             "scan_root": "" if HOSTED else str(scan_root()), "corpus_version": corpus["version"],
             "workspace_scans_enabled": not HOSTED,
+            "hosted_github_scans": HOSTED,
             "sources_count": len(corpus["sources"]),
             "generation_configured": not HOSTED and bool(os.environ.get("HF_TOKEN"))}
 
 
 @app.post("/api/scan")
-def scan(request: ScanRequest):
-    if HOSTED and (not request.example or request.path or request.github_url):
-        raise HTTPException(403, "Hosted mode supports bundled examples. Scan your own repository in the workstation app.")
+def scan(request: ScanRequest, authorization: str | None = Header(default=None)):
+    if HOSTED and request.path:
+        raise HTTPException(403, "Local folder scanning is available in the workstation app.")
+    if HOSTED and request.github_url and not request.example:
+        if not authorization:
+            raise HTTPException(401, "Sign in to scan a public GitHub repository.")
+        user_connection(authorization)
+        try:
+            return scan_public_repository(request.github_url)
+        except ArchiveError as error:
+            raise HTTPException(error.status, str(error)) from None
     if request.example:
         path = PROJECT / "examples" / ("demo_repository" if request.example == "basic" else "sample_crypto_project")
     elif request.github_url:
@@ -234,6 +249,15 @@ def review(request: ReviewRequest):
     if HOSTED and request.semantic and result["retrieval"]:
         result["retrieval"]["retrieval_notice"] = "Semantic search is available in the workstation app."
     return result
+
+
+@app.post("/api/patch-draft")
+def patch_draft(request: PatchRequest):
+    try:
+        patch = draft_patch(request.target)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+    return {"patch": patch, "marker": MARKER}
 
 
 @app.get("/api/sources")

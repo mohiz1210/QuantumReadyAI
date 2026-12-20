@@ -36,13 +36,27 @@ def decapsulate(private_key: MLKEM768PrivateKey, ciphertext: bytes) -> bytes:
 '''
 
 
-def generate_patch(repository: Path, target: str, output: Path) -> int:
-    """Replace an exact opt-in stub with an adapter without applying the patch."""
+def patch_target(target: str) -> PurePosixPath:
     relative = PurePosixPath(target)
     if (not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", target)
             or relative.as_posix() != target or relative.suffix != ".py"
             or any(part in {".", "..", ".git"} for part in relative.parts)):
         raise ValueError("Provide a repository-relative Python path using forward slashes.")
+    return relative
+
+
+def draft_patch(target: str) -> str:
+    name = patch_target(target).as_posix()
+    changes = "".join(unified_diff(
+        [f"{MARKER}\n"], ADAPTER.splitlines(keepends=True),
+        fromfile=f"a/{name}", tofile=f"b/{name}",
+    ))
+    return f"diff --git a/{name} b/{name}\n{changes}"
+
+
+def generate_patch(repository: Path, target: str, output: Path) -> int:
+    """Replace an exact opt-in stub with an adapter without applying the patch."""
+    relative = patch_target(target)
     root = repository.resolve(strict=True)
     source = root.joinpath(*relative.parts)
     if source.resolve(strict=True) != source or not source.is_file():
@@ -52,12 +66,7 @@ def generate_patch(repository: Path, target: str, output: Path) -> int:
     if original not in {f"{MARKER}\n".encode(), f"{MARKER}\r\n".encode()}:
         raise ValueError(f"The selected file must contain exactly this line: {MARKER}")
 
-    name = relative.as_posix()
-    changes = "".join(unified_diff(
-        [f"{MARKER}\n"], ADAPTER.splitlines(keepends=True),
-        fromfile=f"a/{name}", tofile=f"b/{name}",
-    ))
-    patch = f"diff --git a/{name} b/{name}\n{changes}".encode("utf-8")
+    patch = draft_patch(target).encode("utf-8")
     with output.open("xb") as destination:
         destination.write(patch)
     return len(patch)

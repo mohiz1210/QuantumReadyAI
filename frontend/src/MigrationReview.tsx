@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Card, Checkbox, Code, Group, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Assessment, request, type Report } from './api';
@@ -30,6 +30,13 @@ const Review = z.object({
 export function MigrationReview({ report }: { report: Report }) {
   const [question, setQuestion] = useState('');
   const [semantic, setSemantic] = useState(false);
+  const [patchTarget, setPatchTarget] = useState('');
+  const patch = useMutation({
+    mutationFn: (target: string) => request('/patch-draft', z.object({ patch: z.string(), marker: z.string() }), {
+      method: 'POST',
+      body: JSON.stringify({ target }),
+    }),
+  });
   const review = useMutation({
     mutationFn: () => request('/migration-review', Review, {
       method: 'POST',
@@ -106,5 +113,20 @@ export function MigrationReview({ report }: { report: Report }) {
         )}</ul> : <Text size="sm" mt="xs">No relationships in this scan.</Text>}
       </Card>
     </>}
+    <Card className="panel">
+      <Title order={4}>Draft an ML-KEM-768 adapter patch</Title>
+      <Text size="sm" mt="xs">Create a Python stub containing this single line, then enter its repository-relative path.</Text>
+      <Code block mt="sm"># quantumready: generate mlkem768-adapter</Code>
+      <Group align="end" mt="md">
+        <TextInput label="Python stub path" placeholder="src/mlkem_adapter.py" value={patchTarget}
+          maxLength={240} onChange={event => { setPatchTarget(event.currentTarget.value); patch.reset(); }} />
+        <Button disabled={!patchTarget.trim()} loading={patch.isPending}
+          onClick={() => patch.mutate(patchTarget.trim())}>Draft patch</Button>
+        {patch.data && <Button component="a" variant="default" download="migration.patch"
+          href={`data:text/plain;charset=utf-8,${encodeURIComponent(patch.data.patch)}`}>Download patch</Button>}
+      </Group>
+      {patch.isError && <Alert mt="sm" role="alert">{patch.error.message}</Alert>}
+      {patch.data && <Code block mt="sm" style={{ maxHeight: 300, overflow: 'auto' }}>{patch.data.patch}</Code>}
+    </Card>
   </Stack>;
 }
