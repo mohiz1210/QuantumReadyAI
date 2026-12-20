@@ -23,25 +23,35 @@ from . import cloud
 from .config import load_config
 from .knowledge import load_corpus
 from .presentation import validate_report
-from .rag import answer
+from .rag import answer, database_corpus
 from .scanner import inventory
 from .assessment import assess
 from .workflow import migration_review
 
 PROJECT = Path(__file__).resolve().parents[2]
 ORIGINS = {"http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:8000", "http://localhost:8000"}
+HOSTED = os.environ.get("QR_MODE") == "hosted"
+if HOSTED:
+    ORIGINS = {origin.strip() for origin in os.environ.get("QR_FRONTEND_ORIGINS", "").split(",")
+               if origin.strip()}
+    api_hosts = [host.strip() for host in os.environ.get("QR_API_HOSTS", "").split(",") if host.strip()]
+    if not ORIGINS or not api_hosts or any("*" in host for host in api_hosts):
+        raise RuntimeError("Hosted mode requires QR_FRONTEND_ORIGINS and exact QR_API_HOSTS.")
+else:
+    api_hosts = ["127.0.0.1", "localhost"]
 
 
 @asynccontextmanager
 async def lifespan(app):
-    load_config(PROJECT / ".env")
+    if not HOSTED:
+        load_config(PROJECT / ".env")
     yield
 
 
 app = FastAPI(title="QuantumReady API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=sorted(ORIGINS),
                    allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Authorization", "X-QuantumReady-Client"])
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=api_hosts)
 
 
 @app.middleware("http")
@@ -94,6 +104,10 @@ class AssessmentRequest(BaseModel):
     report: dict
 
 
+class ReviewRequest(AssessmentRequest):
+    question: str = Field(default="", max_length=1500)
+
+
 class SaveRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     report: dict
@@ -124,7 +138,7 @@ def user_connection(authorization: str | None = Header(default=None)):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "mode": "local"}
+    return {"status": "ok", "mode": "hosted" if HOSTED else "local"}
 
 
 @app.get("/api/config")
@@ -132,13 +146,16 @@ def public_config():
     corpus = load_corpus()
     return {"supabase_url": os.environ.get("SUPABASE_URL", ""),
             "supabase_publishable_key": os.environ.get("SUPABASE_PUBLISHABLE_KEY", ""),
-            "scan_root": str(scan_root()), "corpus_version": corpus["version"],
+            "scan_root": "" if HOSTED else str(scan_root()), "corpus_version": corpus["version"],
+            "workspace_scans_enabled": not HOSTED,
             "sources_count": len(corpus["sources"]),
-            "generation_configured": bool(os.environ.get("HF_TOKEN"))}
+            "generation_configured": not HOSTED and bool(os.environ.get("HF_TOKEN"))}
 
 
 @app.post("/api/scan")
 def scan(request: ScanRequest):
+    if HOSTED and (not request.example or request.path or request.github_url):
+        raise HTTPException(403, "Hosted mode supports bundled examples. Scan your own repository in the workstation app.")
     if request.example:
         path = PROJECT / "examples" / ("demo_repository" if request.example == "basic" else "sample_crypto_project")
     elif request.github_url:
@@ -188,6 +205,8 @@ def clone_github_repository(url: str) -> Path:
 def ask(request: AskRequest):
     if not request.question.strip():
         raise HTTPException(422, "Enter a question.")
+    if HOSTED and request.generate:
+        raise HTTPException(403, "Hosted mode supports source retrieval. Use the workstation app for model generation.")
     return answer(request.question, use_model=request.generate)
 
 
@@ -201,12 +220,12 @@ def assessment(request: AssessmentRequest):
 
 
 @app.post("/api/migration-review")
-def review(request: AssessmentRequest):
+def review(request: ReviewRequest):
     try:
         validate_report(request.report)
     except ValueError:
         raise HTTPException(422, "Invalid scan report.") from None
-    return migration_review(request.report)
+    return migration_review(request.report, request.question, database_corpus())
 
 
 @app.get("/api/sources")

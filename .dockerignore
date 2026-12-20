@@ -1,0 +1,11 @@
+**
+!pyproject.toml
+!src/
+!src/**
+!examples/
+!examples/demo_repository/
+!examples/demo_repository/**
+!examples/sample_crypto_project/
+!examples/sample_crypto_project/**
+**/__pycache__/
+**/*.pyc

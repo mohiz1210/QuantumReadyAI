@@ -55,4 +55,15 @@ The live inference request returned HTTP 402; generation needs usable Hugging Fa
 - Coordinate bounded discovery, retrieval, planning, and verification stages.
 - Show stage status, evidence, review decisions, and failures in the dashboard.
 
+The Migration review tab traces query terms through file and algorithm
+relationships to cited standards. It also retrieves passages from the
+reviewed corpus. The CLI coordinates inventory, planning, and optional
+verification of an explicit candidate. Git patch export supports reviewed
+changes between commits.
+
+Embedding-based graph retrieval, automatic application source edits, and
+unattended workflow execution remain open. The hosted API has a container
+build and deployment settings. It needs a hosting destination and deployed
+frontend origin for a public rollout.
+
 Cryptanalytic attacks and mathematical hardness assessments are outside this platform's scope.

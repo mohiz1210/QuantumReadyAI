@@ -72,7 +72,14 @@ The root `vercel.json` builds and serves the React/Vite app as a static frontend
 
 The React app calls `/api` on the same origin by default. For Vercel, configure the `VITE_API_BASE_URL` environment variable in Project Settings to the HTTPS origin of a separately deployed API, then redeploy. `frontend/.env.example` documents this public frontend setting; never put Hugging Face tokens, Supabase database passwords, or service-role keys in any `VITE_*` variable.
 
-This repository does not yet provide a production hosted API deployment. The current FastAPI service scans local directories and is restricted to loopback hosts, so it must not be exposed as a public Vercel function. A Vercel frontend deployment without a separately secured compatible API can load the interface, but scan, RAG, and authenticated history requests will fail. Do not use the local scanner API for public multi-user traffic; hosted repository ingestion needs isolation, resource limits, rate limits, authentication, and an explicit security review.
+The included Dockerfile packages FastAPI in hosted mode. Build it with
+`docker build -t quantumready-api .` and deploy it to a container host behind
+HTTPS. Set `QR_FRONTEND_ORIGINS` to the exact frontend HTTPS origin and
+`QR_API_HOSTS` to the API hostname. Both accept comma-separated values.
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` to enable database-backed
+knowledge and authenticated report history. Hosted mode supports bundled
+example scans, evidence retrieval, and migration reviews. Workstation
+mode supports repository scanning and optional remote answer generation.
 
 Run `python -m unittest discover -s tests -v` for scanner, export, and dashboard interaction tests. Dashboard cloud operations are mocked in these tests; they do not send signup emails or verify a real account's login. Streamlit behavior follows its [forms](https://docs.streamlit.io/develop/api-reference/execution-flow/st.form), [session state](https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state), and [AppTest](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest) APIs.
 
@@ -131,6 +138,17 @@ status, elapsed time, and peak test process RSS for each revision. These
 single-run measurements describe the test workload. Use a dedicated worker
 for code from untrusted repositories, and keep credentials outside the
 mounted snapshots.
+
+`python -m quantumready migration-review .\candidate --question "RSA"`
+produces a single JSON report containing inventory assessment, relevant
+file and algorithm relationships, and cited passages. Pass both
+`--baseline .\baseline` and `--image sha256:IMAGE_ID` to include container
+comparison results and update the verification stage.
+
+`python -m quantumready export-patch . BASELINE_COMMIT CANDIDATE_COMMIT migration.patch`
+exports a Git patch from two reviewed commits. The destination must be a
+new file. Use the candidate commit to stage and review your chosen library
+and protocol changes.
 
 1. Expand inventory coverage with dependency manifests, scoped symbol resolution, and coverage reporting.
 2. Expand the reviewed knowledge corpus and evaluate retrieval and citation support beyond the initial smoke tests.

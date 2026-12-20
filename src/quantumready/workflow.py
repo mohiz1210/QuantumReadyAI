@@ -3,12 +3,13 @@
 from collections import defaultdict
 
 from .assessment import assess
-from .knowledge import load_corpus
+from .knowledge import load_corpus, retrieve, tokens
 
 
-def migration_review(report: dict) -> dict:
+def migration_review(report: dict, question: str = "", corpus: dict | None = None) -> dict:
     assessment = assess(report)
-    sources = {source["id"]: source for source in load_corpus()["sources"]}
+    corpus = corpus or load_corpus()
+    sources = {source["id"]: source for source in corpus["sources"]}
     evidence = defaultdict(list)
     files = defaultdict(set)
     for finding in assessment["findings"]:
@@ -34,14 +35,31 @@ def migration_review(report: dict) -> dict:
                 "Select a supported provider and protocol profile after reviewing the cited standards.",
                 "Define functional, interoperability, and rollout acceptance checks before approving a change.",
             ],
-            "citations": [{key: sources[id_][key] for key in ("id", "title", "url")} for id_ in citations],
+            "citations": [{key: sources[id_][key] for key in ("id", "title", "url")}
+                          for id_ in citations if id_ in sources],
             "evidence": findings,
         })
+    graph_evidence = []
+    if question.strip():
+        query_terms = set(tokens(question))
+        for task in tasks:
+            matched = [finding for finding in task["evidence"]
+                       if query_terms.intersection(tokens(" ".join((
+                           finding["algorithm"], finding["path"], finding["symbol"]
+                       ))))]
+            if matched:
+                graph_evidence.append({
+                    "algorithm": task["algorithm"],
+                    "evidence": matched,
+                    "sources": task["citations"],
+                })
     return {
         "assessment": assessment,
         "tasks": tasks,
         "relationships": [{"path": path, "algorithms": sorted(algorithms)}
                           for path, algorithms in sorted(files.items())],
+        "graph_evidence": graph_evidence,
+        "retrieval": retrieve(question, corpus=corpus) if question.strip() else None,
         "stages": [
             {"name": "Inventory", "status": "issues reported" if report["issues"] else "complete"},
             {"name": "Assessment and planning", "status": "ready for review" if tasks else "no matching evidence"},

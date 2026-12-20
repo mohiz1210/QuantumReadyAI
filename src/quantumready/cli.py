@@ -37,10 +37,39 @@ def main() -> int:
     verify.add_argument("baseline", type=Path)
     verify.add_argument("candidate", type=Path)
     verify.add_argument("--image", required=True, help="Full local Linux Python test image ID (sha256:...)")
+    review = commands.add_parser("migration-review", help="Scan a candidate and prepare a cited migration review")
+    review.add_argument("candidate", type=Path)
+    review.add_argument("--question", default="")
+    review.add_argument("--baseline", type=Path)
+    review.add_argument("--image", help="Local test image ID for optional baseline comparison")
+    patch = commands.add_parser("export-patch", help="Export a patch between reviewed Git commits")
+    patch.add_argument("repository", type=Path)
+    patch.add_argument("baseline")
+    patch.add_argument("candidate")
+    patch.add_argument("output", type=Path)
     args = parser.parse_args()
+    if args.command == "migration-review" and bool(args.baseline) != bool(args.image):
+        parser.error("migration-review requires --baseline and --image together")
     if args.command == "scan" and args.upload and (not args.name or not args.email):
         parser.error("--upload requires --name and --email")
     try:
+        if args.command == "export-patch":
+            from .patches import export_patch
+            print(f"Exported {export_patch(args.repository, args.baseline, args.candidate, args.output)} patch bytes.")
+            return 0
+        if args.command == "migration-review":
+            from .workflow import migration_review
+            report = inventory(args.candidate)
+            result = migration_review(report, args.question)
+            if args.baseline:
+                from .verification import verify_revision
+                baseline = verify_revision(args.baseline, args.image)
+                candidate = verify_revision(args.candidate, args.image)
+                result["verification"] = {"baseline": baseline, "candidate": candidate, "image": args.image}
+                status = "failed" if baseline["exit_code"] or candidate["exit_code"] else "passed"
+                result["stages"][-1]["status"] = status
+            print(json.dumps(result, indent=2))
+            return 1 if result["stages"][-1]["status"] == "failed" else 0
         if args.command == "verify-migration":
             from .verification import verify_revision
             baseline = verify_revision(args.baseline, args.image)
@@ -107,7 +136,7 @@ def main() -> int:
                 connection.auth.sign_out()
         return 2 if report["issues"] else 0
     except (OSError, ValueError) as error:
-        if args.command == "verify-migration" or (args.command == "scan" and not args.upload):
+        if args.command in {"verify-migration", "migration-review", "export-patch"} or (args.command == "scan" and not args.upload):
             print(f"Error: {error}", file=sys.stderr)
         else:
             print(f"Operation failed ({type(error).__name__}). Check configuration and inputs. "

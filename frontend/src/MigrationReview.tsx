@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Card, Group, Stack, Text, Title } from '@mantine/core';
+import { useState } from 'react';
+import { Alert, Badge, Button, Card, Group, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Assessment, request, type Report } from './api';
@@ -14,14 +15,22 @@ const Review = z.object({
     evidence: Assessment.shape.findings,
   })),
   relationships: z.array(z.object({ path: z.string(), algorithms: z.array(z.string()) })),
+  graph_evidence: z.array(z.object({
+    algorithm: z.string(), evidence: Assessment.shape.findings,
+    sources: z.array(z.object({ id: z.string(), title: z.string(), url: z.url() })),
+  })),
+  retrieval: z.object({ sources: z.array(z.object({
+    chunk_id: z.string(), title: z.string(), url: z.url(), text: z.string(),
+  })) }).nullable(),
   stages: z.array(z.object({ name: z.string(), status: z.string() })),
 });
 
 export function MigrationReview({ report }: { report: Report }) {
+  const [question, setQuestion] = useState('');
   const review = useMutation({
     mutationFn: () => request('/migration-review', Review, {
       method: 'POST',
-      body: JSON.stringify({ report }),
+      body: JSON.stringify({ report, question }),
     }),
   });
   const result = review.data;
@@ -32,9 +41,29 @@ export function MigrationReview({ report }: { report: Report }) {
         <Button onClick={() => review.mutate()} loading={review.isPending}>Prepare review</Button>
       </Group>
       <Text c="dimmed" size="sm" mt="xs">Build a standards-based plan from the current scan.</Text>
+      <TextInput mt="md" label="Evidence to trace" maxLength={1500} value={question}
+        onChange={event => setQuestion(event.currentTarget.value)}
+        placeholder="Search for an algorithm, path, or API symbol" />
     </Card>
     {review.isError && <Alert role="alert">{review.error.message}</Alert>}
     {result && <>
+      {result.retrieval && <Card className="panel">
+        <Title order={4}>Related evidence</Title>
+        {result.graph_evidence.length === 0 && <Text size="sm">No matching inventory relationships.</Text>}
+        {result.graph_evidence.map(match => <details key={match.algorithm}>
+          <summary>{match.algorithm} · {match.evidence.length} references</summary>
+          <ul>{match.evidence.map((finding, index) =>
+            <li key={index}>{finding.path}:{finding.line} · {finding.symbol}</li>
+          )}</ul>
+          {match.sources.map(source => <Text key={source.id} size="sm">
+            <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
+          </Text>)}
+        </details>)}
+        {result.retrieval.sources.map(source => <Stack key={source.chunk_id} gap="xs" mt="sm">
+          <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
+          <Text size="sm">{source.text}</Text>
+        </Stack>)}
+      </Card>}
       <Card className="panel">
         <Title order={4}>Workflow status</Title>
         <Group my="sm">{result.stages.map(stage =>
