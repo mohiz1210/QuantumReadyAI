@@ -33,6 +33,7 @@ from .migration_patch import MARKER, draft_patch
 PROJECT = Path(__file__).resolve().parents[2]
 ORIGINS = {"http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:8000", "http://localhost:8000"}
 HOSTED = os.environ.get("QR_MODE") == "hosted"
+HOSTED_SEMANTIC = os.environ.get("QR_HOSTED_SEMANTIC") == "1"
 if HOSTED:
     ORIGINS = {value for origin in os.environ.get("QR_FRONTEND_ORIGINS", "").split(",")
                if (value := origin.strip().removesuffix("/"))}
@@ -244,10 +245,11 @@ def review(request: ReviewRequest):
         validate_report(request.report)
     except ValueError:
         raise HTTPException(422, "Invalid scan report.") from None
+    semantic_allowed = not HOSTED or HOSTED_SEMANTIC
     result = migration_review(request.report, request.question, database_corpus(),
-                              semantic=request.semantic and not HOSTED)
-    if HOSTED and request.semantic and result["retrieval"]:
-        result["retrieval"]["retrieval_notice"] = "Semantic search is available in the workstation app."
+                              semantic=request.semantic and semantic_allowed)
+    if not semantic_allowed and request.semantic and result["retrieval"]:
+        result["retrieval"]["retrieval_notice"] = "Semantic search is disabled on this API. Keyword retrieval was used."
     return result
 
 

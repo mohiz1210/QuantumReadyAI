@@ -55,7 +55,7 @@ export function MigrationReview({ report }: { report: Report }) {
         onChange={event => setQuestion(event.currentTarget.value)}
         placeholder="Search for an algorithm, path, or API symbol" />
       <Checkbox mt="sm" checked={semantic} onChange={event => setSemantic(event.currentTarget.checked)}
-        label="Use local semantic search" />
+        label="Use semantic search" />
     </Card>
     {review.isError && <Alert role="alert">{review.error.message}</Alert>}
     {result && <>

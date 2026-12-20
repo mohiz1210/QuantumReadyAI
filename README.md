@@ -175,12 +175,21 @@ uv sync --locked --extra semantic
 .\.venv\Scripts\python.exe -m quantumready migration-review .\examples\sample_crypto_project --semantic --question "How can peers end up with the same secret?"
 ```
 
-In React, select **Use local semantic search** before preparing a review.
-The setup command downloads MiniLM to `reports/embeddings`. Review-time
-embedding runs locally from that cache. If the cache or dependency is
-unavailable, the review displays keyword results with a notice. A linked
-standard expands the review to inventory references with a documented
-relationship to that standard. Similarity ranks evidence for review.
+In React, select **Use semantic search** before preparing a review. The
+hosted Docker image downloads MiniLM at build time and runs it inside the API
+container. The workstation setup command downloads it to
+`reports/embeddings`. At query time the model runs from the local cache in
+either environment. Questions and passages stay within the API when it
+computes embeddings. If the model is unavailable, the review falls back to
+keyword matches with a notice. Retrieved standards link back to inventory
+findings through their documented relationships.
+
+The following remain planned:
+
+- **Hosted verification** and broader automated patch generation for existing
+  protocol call sites. The Docker verification worker stays on the workstation.
+- **Deeper scanner coverage**, including more languages, transitive
+  dependencies, and deployed protocol or runtime context.
 
 `python -m quantumready export-patch . BASELINE_COMMIT CANDIDATE_COMMIT migration.patch`
 exports a Git patch from two reviewed commits. The destination must be a
